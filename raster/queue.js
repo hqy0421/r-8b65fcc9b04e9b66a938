@@ -6,14 +6,15 @@ export class RasterQueue {
 
   reconcile(tasks, cache) {
     this.active = new Set(tasks.map(task => task.key));
+    const pending = new Map();
     for (const task of tasks) {
       if (cache.has(task.key)) {
         cache.lookup(task.key);
-        this.pending.delete(task.key);
-      } else if (!this.pending.has(task.key)) {
-        this.pending.set(task.key, task);
+      } else {
+        pending.set(task.key, task);
       }
     }
+    this.pending = pending;
   }
 
   take(count) {

@@ -43,3 +43,16 @@ export function coveringTiles(viewport, paper, level, edition) {
   }
   return tasks;
 }
+
+export function coverOrder(tasks, center) {
+  const x = center?.x ?? 0;
+  const y = center?.y ?? 0;
+  return tasks.map(task => {
+    const dx = task.bounds.x + TILE_UNITS / 2 - x;
+    const dy = task.bounds.y + TILE_UNITS / 2 - y;
+    return { task, distance: dx * dx + dy * dy };
+  }).sort((left, right) => left.distance - right.distance
+      || left.task.row - right.task.row
+      || left.task.col - right.task.col)
+    .map(({ task }) => task);
+}

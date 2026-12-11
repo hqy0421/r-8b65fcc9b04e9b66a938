@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -182,7 +182,16 @@ export async function openChromium() {
     async function getDownload(match) {
       const file = await until(async () => {
         const names = await readdir(downloads).catch(() => []);
-        return names.find(name => !name.endsWith('.crdownload') && match(name));
+        for (const name of names) {
+          if (name.endsWith('.crdownload') || !match(name)) {
+            continue;
+          }
+          const { size } = await stat(path.join(downloads, name)).catch(() => ({ size: 0 }));
+          if (size > 0) {
+            return name;
+          }
+        }
+        return null;
       });
       return path.join(downloads, file);
     }

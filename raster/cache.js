@@ -38,6 +38,14 @@ export class TileCache {
     return true;
   }
 
+  retainView(active) {
+    for (const key of [...this.entries.keys()]) {
+      if (!active.has(key)) {
+        this.remove(key, false);
+      }
+    }
+  }
+
   remove(key, countEviction) {
     const entry = this.entries.get(key);
     if (!entry) {

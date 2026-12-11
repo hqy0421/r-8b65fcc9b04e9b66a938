@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { startServer } from '../tools/static.mjs';
 import { click, choose, loadInputFile, openChromium, stageReady, until } from './chromium.mjs';
 
@@ -37,6 +37,21 @@ test('Chromium draws real paper, changes backend, and downloads verifiable artif
   const sample = JSON.parse(await readFile(samplePath, 'utf8'));
   assert.equal(sample.savedFrame.edition, 2);
   assert.ok(sample.savedFrame.trail.frames.some(value => value.tiles.length > 0));
+  await rm(samplePath);
+
+  await browser.evaluate("document.querySelector('[data-station=west]').click()");
+  await until(() => browser.evaluate("document.querySelector('#frame-marker').textContent.includes('西侧支路')"));
+  await browser.evaluate("document.querySelector('[data-station=east]').click()");
+  await until(() => browser.evaluate("document.querySelector('#frame-marker').textContent.includes('东侧端部')"));
+  await stageReady(browser);
+  await click(browser, 'sample-frame');
+  await click(browser, 'trace');
+  const switchPath = await browser.getDownload(name => name === 'raster-frames.json');
+  const switched = JSON.parse(await readFile(switchPath, 'utf8'));
+  const eastFrames = switched.savedFrame.trail.frames.filter(value => value.reason === '工位 东侧端部');
+  assert.ok(eastFrames.length > 0);
+  assert.ok(eastFrames.every(value => value.tiles.every(tile => tile.current)));
+  assert.ok(switched.savedFrame.cache.count <= switched.savedFrame.needed);
 
   await choose(browser, 'scope', 'drawing');
   await click(browser, 'print');

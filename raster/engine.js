@@ -1,5 +1,5 @@
 import { composite } from './compositor.js';
-import { coveringTiles, rasterLevel } from './grid.js';
+import { coverOrder, coveringTiles, rasterLevel } from './grid.js';
 import { paintTile } from './ink.js';
 import { RasterQueue } from './queue.js';
 import { newSurface, resizeStage } from './surface.js';
@@ -68,8 +68,18 @@ export class RasterEngine {
   cover() {
     const level = rasterLevel(this.camera.zoom, this.camera.ratio);
     this.tasks = coveringTiles(this.camera.viewport(), this.drawing.paper, level, this.drawing.edition);
-    this.queue.reconcile(this.tasks, this.cache);
+    const active = new Set(this.tasks.map(task => task.key));
+    this.cache.retainView(active);
+    this.queue.reconcile(coverOrder(this.tasks, this.coverCenter()), this.cache);
     this.needsCoverage = false;
+  }
+
+  coverCenter() {
+    const visible = this.camera.visiblePaper();
+    if (visible) {
+      return { x: visible.x + visible.width / 2, y: visible.y + visible.height / 2 };
+    }
+    return this.camera.center;
   }
 
   raster(timestamp) {
